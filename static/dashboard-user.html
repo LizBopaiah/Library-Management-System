@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Dashboard - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <!-- Title & Welcome Row -->
+            <div class="dashboard-title-row">
+                <div class="user-welcome-info">
+                    <img id="user-avatar" class="user-avatar-sm" src="/static/uploads/default_avatar.png" alt="User Avatar">
+                    <div>
+                        <h1 class="serif-title" id="welcome-name">Hi, Reader</h1>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Track your borrowings, active fines, and recommendations</p>
+                    </div>
+                </div>
+                <div>
+                    <a href="/static/search-books.html" class="btn btn-primary">
+                        <i class="fa-solid fa-book-open"></i> Browse Catalog
+                    </a>
+                </div>
+            </div>
+
+            <!-- Fines Warning Bar -->
+            <div id="fine-alert-bar" class="alert-banner warning" style="display: none;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.25rem;"></i>
+                <div style="flex: 1;">
+                    <strong>Attention:</strong> You have outstanding overdue fines. Please visit the <a href="/static/history.html" style="text-decoration: underline; font-weight: 600; color: inherit;">fines ledger</a> to clear outstanding balances.
+                </div>
+            </div>
+
+            <!-- Quick Stat Row -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Active Borrows</span>
+                        <i class="fa-solid fa-book-bookmark stat-icon"></i>
+                    </div>
+                    <span class="stat-number" id="stat-active-borrows">0</span>
+                </div>
+                <div class="stat-card overdue">
+                    <div class="stat-header">
+                        <span class="stat-title">Overdue Items</span>
+                        <i class="fa-solid fa-clock-rotate-left stat-icon" style="color: var(--color-red-primary);"></i>
+                    </div>
+                    <span class="stat-number" id="stat-overdue-items">0</span>
+                </div>
+                <div class="stat-card fines">
+                    <div class="stat-header">
+                        <span class="stat-title">Pending Fines</span>
+                        <i class="fa-solid fa-sack-dollar stat-icon" style="color: var(--color-green-primary);"></i>
+                    </div>
+                    <span class="stat-number" id="stat-pending-fines">$0.00</span>
+                </div>
+            </div>
+
+            <!-- Main Sections Grid -->
+            <div class="dashboard-grid">
+                <!-- Left: Borrowed Books List -->
+                <div>
+                    <div class="section-card">
+                        <div class="section-title-row">
+                            <h2 class="section-title serif-title">Currently Borrowed</h2>
+                            <a href="/static/history.html" style="font-size: 0.85rem; font-weight: 500;">View History <i class="fa-solid fa-arrow-right"></i></a>
+                        </div>
+                        <div id="active-borrows-list">
+                            <!-- Loader -->
+                            <div class="loading-container">
+                                <div class="spinner"></div>
+                                <span class="loading-text">Loading borrowings...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: AI Recommendations -->
+                <div>
+                    <div class="section-card" style="background-color: var(--color-blue-light); border-color: var(--color-blue-primary);">
+                        <div class="section-title-row">
+                            <h2 class="section-title serif-title" style="color: var(--color-blue-dark); display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Recommendations
+                            </h2>
+                        </div>
+                        <div id="recommendations-list" style="display: flex; flex-direction: column; gap: 15px;">
+                            <!-- Recommendations render here -->
+                            <div class="loading-container">
+                                <div class="spinner"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Redirect if not student
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else if (currentUser.role !== 'student') {
+                    window.location.href = "/static/dashboard-admin.html";
+                } else {
+                    // Update user card top info
+                    document.getElementById("welcome-name").innerText = `Hi, ${currentUser.name}`;
+                    if (currentUser.profile_image) {
+                        document.getElementById("user-avatar").src = currentUser.profile_image;
+                    }
+                    
+                    loadDashboardData();
+                }
+            }, 350);
+        });
+
+        async function loadDashboardData() {
+            await Promise.all([
+                loadActiveBorrows(),
+                loadRecommendations()
+            ]);
+        }
+
+        async function loadActiveBorrows() {
+            const response = await apiFetch("/api/user/issued-books");
+            const container = document.getElementById("active-borrows-list");
+            
+            if (response && response.ok) {
+                const data = await response.json();
+                
+                // Filter approved issues only (currently held by student)
+                const activeItems = data.filter(item => item.status === 'approved');
+                const requestedItems = data.filter(item => item.status === 'requested');
+                
+                // Update stats
+                document.getElementById("stat-active-borrows").innerText = activeItems.length;
+                
+                // Calculate overdue items and dynamic fines
+                let overdueCount = 0;
+                let pendingFinesSum = 0.0;
+                
+                activeItems.forEach(item => {
+                    if (item.overdue_days > 0) {
+                        overdueCount++;
+                        pendingFinesSum += item.calculated_fine;
+                    }
+                });
+                
+                // Add unpaid historical fines that are already returned
+                const returnedUnpaid = data.filter(item => item.status === 'returned' && item.fine_status === 'unpaid');
+                returnedUnpaid.forEach(item => {
+                    pendingFinesSum += item.fine_amount;
+                });
+
+                document.getElementById("stat-overdue-items").innerText = overdueCount;
+                document.getElementById("stat-pending-fines").innerText = `$${pendingFinesSum.toFixed(2)}`;
+                
+                // Toggle prominent fine warning bar
+                if (pendingFinesSum > 0) {
+                    document.getElementById("fine-alert-bar").style.display = "flex";
+                } else {
+                    document.getElementById("fine-alert-bar").style.display = "none";
+                }
+
+                if (activeItems.length === 0 && requestedItems.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <span class="empty-state-icon">📖</span>
+                            <h3 class="empty-state-title">No Active Borrows</h3>
+                            <p class="empty-state-desc">You are not holding any library books currently. Ready to learn something new?</p>
+                            <a href="/static/search-books.html" class="btn btn-primary btn-sm" style="margin-top: 15px;">Search Catalog</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = "";
+                
+                // Active borrowings table or cards
+                if (activeItems.length > 0) {
+                    html += `<h4 style="margin-bottom: 10px; font-weight: 600; font-size: 0.95rem;">Books In Your Possession</h4>`;
+                    activeItems.forEach(item => {
+                        const isOverdue = item.overdue_days > 0;
+                        const cardStyle = isOverdue ? 'border-left: 4px solid var(--color-red-primary);' : 'border-left: 4px solid var(--color-blue-primary);';
+                        
+                        html += `
+                            <div class="card" style="padding: 15px; margin-bottom: 15px; display: flex; gap: 15px; align-items: center; ${cardStyle}">
+                                <img src="${item.cover_image}" alt="Book cover" style="width: 50px; height: 70px; object-fit: cover; border-radius: var(--radius-sm);">
+                                <div style="flex: 1;">
+                                    <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 2px;">${item.title}</h4>
+                                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px;">By ${item.author}</p>
+                                    <span class="badge ${isOverdue ? 'badge-rejected' : 'badge-approved'}">
+                                        ${isOverdue ? `Overdue by ${item.overdue_days} days` : `Due Date: ${item.due_date}`}
+                                    </span>
+                                </div>
+                                <div style="text-align: right;">
+                                    ${isOverdue ? `<span style="font-size: 0.85rem; font-weight: 700; color: var(--color-red-primary);">Fine: $${item.calculated_fine.toFixed(2)}</span>` : '<span style="font-size: 0.8rem; color: var(--color-green-primary); font-weight: 600;">Good standing</span>'}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                
+                // Active approval requests list
+                if (requestedItems.length > 0) {
+                    html += `<h4 style="margin-top: 25px; margin-bottom: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-secondary);">Requested (Awaiting Approval)</h4>`;
+                    requestedItems.forEach(item => {
+                        html += `
+                            <div class="card" style="padding: 15px; margin-bottom: 15px; display: flex; gap: 15px; align-items: center; border-left: 4px solid var(--border-color); opacity: 0.85;">
+                                <img src="${item.cover_image}" alt="Book cover" style="width: 50px; height: 70px; object-fit: cover; border-radius: var(--radius-sm);">
+                                <div style="flex: 1;">
+                                    <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 2px;">${item.title}</h4>
+                                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px;">By ${item.author}</p>
+                                    <span class="badge badge-requested">Pending Verification</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = `<p style="color: var(--color-red-primary); text-align: center;">Failed to load active borrowings ledger.</p>`;
+            }
+        }
+
+        async function loadRecommendations() {
+            const response = await apiFetch("/api/books/recommendations");
+            const container = document.getElementById("recommendations-list");
+            
+            if (response && response.ok) {
+                const books = await response.json();
+                
+                if (books.length === 0) {
+                    container.innerHTML = `
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); text-align: center; padding: 20px 0;">No suggestions computed yet. Check back soon!</p>
+                    `;
+                    return;
+                }
+
+                let html = "";
+                books.forEach(b => {
+                    html += `
+                        <a href="/static/book-details.html?id=${b.id}" style="display: block; color: inherit;">
+                            <div class="card" style="padding: 12px; display: flex; gap: 12px; align-items: center; transition: var(--transition); border-color: rgba(90, 143, 173, 0.2);">
+                                <img src="${b.cover_image}" alt="Book cover" style="width: 45px; height: 60px; object-fit: cover; border-radius: var(--radius-sm);">
+                                <div style="flex: 1; overflow: hidden;">
+                                    <h4 style="font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;">${b.title}</h4>
+                                    <p style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">By ${b.author}</p>
+                                    <span style="font-size: 0.7rem; color: var(--color-blue-primary); font-weight: 600;">${b.category_name}</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-right" style="font-size: 0.8rem; color: var(--text-hint);"></i>
+                            </div>
+                        </a>
+                    `;
+                });
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = `<p style="font-size: 0.85rem; color: var(--text-secondary); text-align: center;">Failed to compute recommendations.</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

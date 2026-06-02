@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - AthenaLib Smart Library</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <div class="auth-wrapper">
+                <div class="card" style="padding: 40px;">
+                    <div class="auth-header">
+                        <span style="font-size: 2.5rem;">🔑</span>
+                        <h1 class="serif-title" style="margin-top: 10px;">Welcome Back</h1>
+                        <p>Access your personal library dashboard</p>
+                    </div>
+
+                    <form id="login-form" onsubmit="handleLogin(event)">
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" class="form-control" placeholder="Enter your email" required autocomplete="email">
+                        </div>
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <label for="password">Password</label>
+                                <a href="#" onclick="openResetModal(event)" style="font-size: 0.85rem; font-weight: 500;">Forgot Password?</a>
+                            </div>
+                            <input type="password" id="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                            Sign In <i class="fa-solid fa-right-to-bracket"></i>
+                        </button>
+                    </form>
+
+                    <div class="auth-footer">
+                        <p>Not Registered? <a href="/static/register.html" style="font-weight: 600;">Create Account</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FORGOT PASSWORD MODAL (MULTI-STEP) -->
+    <div class="modal-overlay" id="reset-modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title serif-title">Reset Password</h3>
+                <button class="modal-close" onclick="closeResetModal()">&times;</button>
+            </div>
+            
+            <!-- Step 1: Input Email -->
+            <div id="reset-step-1">
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px;">Enter your registered email address below. We will retrieve your security question to verify your identity.</p>
+                <div class="form-group">
+                    <label for="reset-email">Email Address</label>
+                    <input type="email" id="reset-email" class="form-control" placeholder="Enter your email">
+                </div>
+                <button type="button" class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="fetchSecurityQuestion()">
+                    Retrieve Question <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- Step 2: Answer Question & Set New Password -->
+            <div id="reset-step-2" style="display: none;">
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px;">Please answer the security question and enter a secure new password.</p>
+                
+                <div class="form-group" style="background-color: var(--color-blue-light); padding: 15px; border-radius: var(--radius-md); margin-bottom: 20px;">
+                    <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--color-blue-primary);">Security Question:</span>
+                    <p id="security-question-label" style="font-weight: 600; font-size: 0.95rem; margin-top: 5px; color: var(--text-primary);"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="security-answer">Your Answer</label>
+                    <input type="text" id="security-answer" class="form-control" placeholder="Answer to security question">
+                </div>
+
+                <div class="form-group">
+                    <label for="reset-new-password">New Password</label>
+                    <input type="password" id="reset-new-password" class="form-control" placeholder="Min 6 characters">
+                </div>
+
+                <div class="form-group">
+                    <label for="reset-confirm-password">Confirm Password</label>
+                    <input type="password" id="reset-confirm-password" class="form-control" placeholder="Confirm your new password">
+                </div>
+
+                <button type="button" class="btn btn-success" style="width: 100%; margin-top: 10px;" onclick="submitPasswordReset()">
+                    Reset Password <i class="fa-solid fa-check"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Check if already logged in and redirect to corresponding dashboard
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                if (currentUser) {
+                    const dashboardUrl = currentUser.role === 'librarian' ? '/static/dashboard-admin.html' : '/static/dashboard-user.html';
+                    window.location.href = dashboardUrl;
+                }
+            }, 350);
+        });
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            if(!email || !password) {
+                showToast("Please enter both email and password.", "error");
+                return;
+            }
+
+            const response = await apiFetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (response && response.ok) {
+                const data = await response.json();
+                localStorage.setItem("token", data.token);
+                showToast("Welcome! Logging you in...", "success");
+                
+                // Redirect depending on user role
+                setTimeout(() => {
+                    const dashboardUrl = data.user.role === 'librarian' ? '/static/dashboard-admin.html' : '/static/dashboard-user.html';
+                    window.location.href = dashboardUrl;
+                }, 1000);
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Invalid login credentials.", "error");
+            }
+        }
+
+        // --- FORGOT PASSWORD WORKFLOW ---
+        let currentResetEmail = "";
+
+        function openResetModal(e) {
+            e.preventDefault();
+            document.getElementById("reset-step-1").style.display = "block";
+            document.getElementById("reset-step-2").style.display = "none";
+            document.getElementById("reset-email").value = "";
+            document.getElementById("security-answer").value = "";
+            document.getElementById("reset-new-password").value = "";
+            document.getElementById("reset-confirm-password").value = "";
+            document.getElementById("reset-modal-overlay").classList.add("active");
+        }
+
+        function closeResetModal() {
+            document.getElementById("reset-modal-overlay").classList.remove("active");
+        }
+
+        async function fetchSecurityQuestion() {
+            const email = document.getElementById("reset-email").value.trim();
+            if(!email) {
+                showToast("Please enter your registered email address.", "error");
+                return;
+            }
+
+            const response = await apiFetch("/api/auth/forgot-password-question", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email })
+            });
+
+            if(response && response.ok) {
+                const data = await response.json();
+                currentResetEmail = data.email;
+                
+                document.getElementById("security-question-label").innerText = data.security_question;
+                
+                // Toggle steps
+                document.getElementById("reset-step-1").style.display = "none";
+                document.getElementById("reset-step-2").style.display = "block";
+                showToast("Security question retrieved!", "success");
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Account not found.", "error");
+            }
+        }
+
+        async function submitPasswordReset() {
+            const answer = document.getElementById("security-answer").value.trim();
+            const newPassword = document.getElementById("reset-new-password").value;
+            const confirmPassword = document.getElementById("reset-confirm-password").value;
+
+            if(!answer) {
+                showToast("Please provide the security answer.", "error");
+                return;
+            }
+
+            if(newPassword.length < 6) {
+                showToast("New password must be at least 6 characters.", "error");
+                return;
+            }
+
+            if(newPassword !== confirmPassword) {
+                showToast("Passwords do not match.", "error");
+                return;
+            }
+
+            const response = await apiFetch("/api/auth/reset-password", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: currentResetEmail,
+                    security_answer: answer,
+                    new_password: newPassword
+                })
+            });
+
+            if (response && response.ok) {
+                showToast("Password updated! You can now log in.", "success");
+                closeResetModal();
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Reset failed. Verify the answer.", "error");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AthenaLib - Modern Library Management System</title>
+    <meta name="description" content="Welcome to AthenaLib. A premium library management system featuring digital tracking, smart search, and AI-powered book recommendations.">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Header will render dynamically via main.js -->
+    <header></header>
+
+    <main>
+        <div class="container">
+            <!-- Hero Banner -->
+            <section class="hero-section">
+                <div class="hero-text-content">
+                    <span class="hero-subtitle">WELCOME TO ATHENALIB</span>
+                    <h1 class="hero-title serif-title">Unlocking Knowledge, One Book at a Time.</h1>
+                    <p class="hero-desc">Discover thousands of premium literary titles, academic papers, and technical guides. Track issues, calculate overdue fines, and unlock custom AI-recommended readings tailored to your study curriculum.</p>
+                    <div class="hero-cta" id="hero-actions">
+                        <a href="/static/login.html" class="btn btn-primary">Get Started <i class="fa-solid fa-arrow-right"></i></a>
+                        <a href="/static/about.html" class="btn btn-secondary">Explore Library</a>
+                    </div>
+                </div>
+                <div class="hero-illustration">
+                    <div class="illustration-box">
+                        <svg class="illustration-img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="auto" style="max-width: 380px;">
+                            <!-- Library illustration -->
+                            <rect x="50" y="240" width="300" height="20" rx="4" fill="#8D6E63"/>
+                            <rect x="70" y="60" width="20" height="180" rx="2" fill="#42A5F5"/>
+                            <rect x="90" y="80" width="22" height="160" rx="2" fill="#26A69A"/>
+                            <rect x="112" y="50" width="18" height="190" rx="2" fill="#AB47BC"/>
+                            <rect x="135" y="110" width="25" height="130" rx="2" fill="#FFA726"/>
+                            
+                            <!-- Slanted book -->
+                            <g transform="rotate(15 175 140)">
+                                <rect x="160" y="60" width="22" height="170" rx="2" fill="#EC407A"/>
+                            </g>
+                            
+                            <rect x="200" y="70" width="20" height="170" rx="2" fill="#26C6DA"/>
+                            <rect x="220" y="40" width="24" height="200" rx="2" fill="#78909C"/>
+                            
+                            <!-- Book stack horizontally -->
+                            <rect x="250" y="215" width="80" height="25" rx="3" fill="#D4E157"/>
+                            <rect x="255" y="190" width="70" height="25" rx="3" fill="#26A69A"/>
+                            <rect x="260" y="165" width="60" height="25" rx="3" fill="#FF7043"/>
+                            
+                            <!-- Small plant decoration -->
+                            <circle cx="330" cy="150" r="10" fill="#66BB6A"/>
+                            <path d="M330 150 L330 240" stroke="#8D6E63" stroke-width="4"/>
+                            <rect x="315" y="220" width="30" height="20" fill="#B0BEC5" rx="2"/>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Features Grid -->
+            <section class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </div>
+                    <h3 class="feature-title">Smart Elastic Search</h3>
+                    <p class="feature-desc">Instantly locate books using multi-parameter queries. Search by ISBN, category, title, author, or publisher and filter results on the fly.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fa-solid fa-clock-history"></i>
+                    </div>
+                    <h3 class="feature-title">Borrow Tracker & Log</h3>
+                    <p class="feature-desc">Monitor checkout periods, active issue dates, and return statuses. Enjoy automatic daily overdue fine calculations and instant digital alerts.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <h3 class="feature-title">AI Recommendation Engine</h3>
+                    <p class="feature-desc">Get tailored academic and literature readings computed dynamically from your custom borrowing patterns and highly rated topics.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Adjust landing actions if already logged in
+        document.addEventListener("DOMContentLoaded", async () => {
+            // Give main.js a brief moment to initialize the fetch and state
+            setTimeout(() => {
+                const actionsRow = document.getElementById("hero-actions");
+                if (currentUser && actionsRow) {
+                    const dashboardUrl = currentUser.role === 'librarian' ? '/static/dashboard-admin.html' : '/static/dashboard-user.html';
+                    actionsRow.innerHTML = `
+                        <a href="${dashboardUrl}" class="btn btn-primary">Go to My Dashboard <i class="fa-solid fa-gauge"></i></a>
+                        <a href="/static/search-books.html" class="btn btn-secondary">Borrow Books</a>
+                    `;
+                }
+            }, 300);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact AthenaLib - Smart Library System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container" style="max-width: 960px;">
+            <div style="text-align: center; margin-bottom: 50px;">
+                <span class="hero-subtitle">REACH OUT TO US</span>
+                <h1 class="serif-title" style="font-size: 2.5rem; margin-top: 10px;">We'd Love to Hear From You</h1>
+                <p style="color: var(--text-secondary); max-width: 500px; margin: 10px auto 0 auto;">Have questions about library access, library cards, donation policies, or catalog items? Drop us a line below.</p>
+            </div>
+
+            <div class="dashboard-grid" style="grid-template-columns: 3fr 2fr;">
+                <!-- Contact Form Card -->
+                <div class="card">
+                    <h2 class="serif-title" style="font-size: 1.4rem; margin-bottom: 20px;">Send a Message</h2>
+                    <form id="contact-form" onsubmit="handleContactSubmit(event)">
+                        <div class="form-group">
+                            <label for="name">Your Name</label>
+                            <input type="text" id="name" class="form-control" placeholder="Enter your full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" class="form-control" placeholder="Enter your email address" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="subject">Subject</label>
+                            <input type="text" id="subject" class="form-control" placeholder="What is your inquiry about?" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="message">Detailed Message</label>
+                            <textarea id="message" class="form-control" rows="5" placeholder="Write your message details..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                            Send Message <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Info Column -->
+                <div>
+                    <!-- Address Info -->
+                    <div class="card" style="margin-bottom: 25px; padding: 20px;">
+                        <h3 class="serif-title" style="font-size: 1.15rem; margin-bottom: 15px; color: var(--color-blue-dark); display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-map-location-dot"></i> Campus Location
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 5px;"><strong>AthenaLib Central</strong></p>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">450 University Boulevard, East wing, Library Plaza, Suite 100</p>
+                    </div>
+
+                    <!-- Hours Info -->
+                    <div class="card" style="margin-bottom: 25px; padding: 20px;">
+                        <h3 class="serif-title" style="font-size: 1.15rem; margin-bottom: 15px; color: var(--color-blue-dark); display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-clock"></i> Opening Hours
+                        </h3>
+                        <table style="width: 100%; font-size: 0.85rem; color: var(--text-secondary);">
+                            <tr style="height: 24px;"><td>Monday - Friday:</td><td style="text-align: right;"><strong>8:00 AM - 9:00 PM</strong></td></tr>
+                            <tr style="height: 24px;"><td>Saturday:</td><td style="text-align: right;"><strong>9:00 AM - 6:00 PM</strong></td></tr>
+                            <tr style="height: 24px;"><td>Sunday:</td><td style="text-align: right;"><strong>12:00 PM - 5:00 PM</strong></td></tr>
+                        </table>
+                    </div>
+
+                    <!-- Help Desk -->
+                    <div class="card" style="padding: 20px;">
+                        <h3 class="serif-title" style="font-size: 1.15rem; margin-bottom: 15px; color: var(--color-blue-dark); display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-circle-info"></i> Direct Contact
+                        </h3>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px;">
+                            <i class="fa-solid fa-envelope" style="color: var(--color-blue-primary); margin-right: 6px;"></i> 
+                            support@athenalib.org
+                        </p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);">
+                            <i class="fa-solid fa-phone" style="color: var(--color-blue-primary); margin-right: 6px;"></i> 
+                            +1 (555) 0188
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            
+            // Collect fields
+            const name = document.getElementById("name").value;
+            const email = document.getElementById("email").value;
+            const subject = document.getElementById("subject").value;
+            const message = document.getElementById("message").value;
+            
+            if(!name || !email || !subject || !message) {
+                showToast("Please fill in all contact form fields.", "error");
+                return;
+            }
+            
+            // Simulating API submit success
+            showToast("Your message was received successfully! We will contact you soon.", "success");
+            document.getElementById("contact-form").reset();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Librarian Admin Panel - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- ChartJS library for elegant dashboard analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <!-- Title & User Welcome -->
+            <div class="dashboard-title-row">
+                <div class="user-welcome-info">
+                    <img id="admin-avatar" class="user-avatar-sm" src="/static/uploads/default_avatar.png" alt="Admin Avatar">
+                    <div>
+                        <h1 class="serif-title" id="welcome-name">Admin Workspace</h1>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Generate statistics, approve borrowings, and manage catalog volumes</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <a href="/static/manage-books.html" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-plus"></i> Add New Book
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Total Volumes</span>
+                        <i class="fa-solid fa-layer-group stat-icon"></i>
+                    </div>
+                    <span class="stat-number" id="stat-total-books">0</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Active Readers</span>
+                        <i class="fa-solid fa-users stat-icon"></i>
+                    </div>
+                    <span class="stat-number" id="stat-total-users">0</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Currently Borrowed</span>
+                        <i class="fa-solid fa-book-open-reader stat-icon"></i>
+                    </div>
+                    <span class="stat-number" id="stat-issued-books">0</span>
+                </div>
+                <div class="stat-card overdue">
+                    <div class="stat-header">
+                        <span class="stat-title">Overdue Items</span>
+                        <i class="fa-solid fa-circle-exclamation stat-icon" style="color: var(--color-red-primary);"></i>
+                    </div>
+                    <span class="stat-number" id="stat-overdue-books">0</span>
+                </div>
+                <div class="stat-card fines">
+                    <div class="stat-header">
+                        <span class="stat-title">Fines Collected</span>
+                        <i class="fa-solid fa-circle-dollar-to-slot stat-icon" style="color: var(--color-green-primary);"></i>
+                    </div>
+                    <span class="stat-number" id="stat-collected-fines">$0.00</span>
+                </div>
+            </div>
+
+            <!-- Core Section Grid -->
+            <div class="dashboard-grid" style="grid-template-columns: 3fr 2fr;">
+                <!-- Left Column: Pending Requests & Quick Actions -->
+                <div>
+                    <div class="section-card">
+                        <div class="section-title-row">
+                            <h2 class="section-title serif-title">Pending Borrow Requests</h2>
+                            <a href="/static/issue-tracking.html" style="font-size: 0.85rem; font-weight: 500;">All Issue Logs <i class="fa-solid fa-arrow-right"></i></a>
+                        </div>
+                        
+                        <div id="pending-requests-container">
+                            <div class="loading-container">
+                                <div class="spinner"></div>
+                                <span class="loading-text">Fetching borrow logs...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Analytical Breakdown Charts -->
+                <div>
+                    <div class="section-card" style="height: 100%;">
+                        <h2 class="section-title serif-title" style="margin-bottom: 20px;">Category Breakdown</h2>
+                        <div class="analytics-chart-container">
+                            <canvas id="category-chart"></canvas>
+                        </div>
+                        <div id="chart-fallback-text" style="display: none; text-align: center; color: var(--text-secondary); font-size: 0.85rem; padding: 40px 0;">
+                            No books cataloged to render breakdown chart.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        let categoryChartInstance = null;
+
+        // Verify Librarian credentials
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else if (currentUser.role !== 'librarian') {
+                    window.location.href = "/static/dashboard-user.html";
+                } else {
+                    document.getElementById("welcome-name").innerText = `Workspace: ${currentUser.name}`;
+                    if (currentUser.profile_image) {
+                        document.getElementById("admin-avatar").src = currentUser.profile_image;
+                    }
+                    
+                    loadAdminDashboard();
+                }
+            }, 350);
+        });
+
+        async function loadAdminDashboard() {
+            await Promise.all([
+                loadStats(),
+                loadPendingRequests()
+            ]);
+        }
+
+        async function loadStats() {
+            const response = await apiFetch("/api/admin/stats");
+            if (response && response.ok) {
+                const data = await response.json();
+                
+                // Set Counts
+                document.getElementById("stat-total-books").innerText = data.total_books;
+                document.getElementById("stat-total-users").innerText = data.total_users;
+                document.getElementById("stat-issued-books").innerText = data.issued_books_count;
+                document.getElementById("stat-overdue-books").innerText = data.overdue_books;
+                document.getElementById("stat-collected-fines").innerText = `$${data.fine_summary.collected.toFixed(2)}`;
+                
+                // Build Chart.js analytical representation
+                renderCategoryChart(data.category_stats);
+            } else {
+                showToast("Failed to load analytics statistics.", "error");
+            }
+        }
+
+        async function loadPendingRequests() {
+            const response = await apiFetch("/api/admin/issued-books");
+            const container = document.getElementById("pending-requests-container");
+            
+            if (response && response.ok) {
+                const logs = await response.json();
+                
+                // Extract only pending 'requested' statuses
+                const pending = logs.filter(log => log.status === 'requested');
+                
+                if (pending.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state" style="padding: 20px 0;">
+                            <span class="empty-state-icon">✅</span>
+                            <h3 class="empty-state-title">All Caught Up!</h3>
+                            <p class="empty-state-desc">There are no outstanding book borrow requests awaiting approval currently.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = "";
+                pending.forEach(p => {
+                    html += `
+                        <div class="card" style="padding: 16px; margin-bottom: 15px; border-left: 4px solid var(--color-blue-primary);">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                                <div>
+                                    <h4 style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary);">${p.title}</h4>
+                                    <span style="font-size: 0.8rem; color: var(--text-secondary);">By ${p.author}</span>
+                                </div>
+                                <span class="badge badge-requested" style="font-size: 0.7rem;">Requested</span>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 15px;">
+                                Reader: <strong>${p.user_name}</strong> (${p.user_email})
+                            </div>
+                            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                                <button class="btn btn-danger btn-sm" onclick="handleRequest(${p.id}, 'reject')" style="padding: 5px 12px; font-size: 0.75rem;">
+                                    Reject
+                                </button>
+                                <button class="btn btn-success btn-sm" onclick="handleRequest(${p.id}, 'approve')" style="padding: 5px 12px; font-size: 0.75rem;">
+                                    Approve Checkout
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = `<p style="color: var(--color-red-primary); text-align: center;">Failed to fetch active borrow requests.</p>`;
+            }
+        }
+
+        async function handleRequest(issueId, action) {
+            const response = await apiFetch(`/api/admin/issued-books/${issueId}/${action}`, { method: "POST" });
+            if (response && response.ok) {
+                showToast(`Request successfully ${action === 'approve' ? 'approved' : 'rejected'}!`, "success");
+                
+                // Refresh dashboard variables
+                setTimeout(() => {
+                    loadAdminDashboard();
+                }, 800);
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Transaction update failed.", "error");
+            }
+        }
+
+        function renderCategoryChart(categoryStats) {
+            const ctx = document.getElementById('category-chart');
+            if (!ctx) return;
+            
+            const labels = categoryStats.map(s => s.name);
+            const dataCounts = categoryStats.map(s => s.count);
+            
+            // Check if there are values
+            const totalCount = dataCounts.reduce((acc, curr) => acc + curr, 0);
+            if (totalCount === 0) {
+                ctx.style.display = "none";
+                document.getElementById("chart-fallback-text").style.display = "block";
+                return;
+            } else {
+                ctx.style.display = "block";
+                document.getElementById("chart-fallback-text").style.display = "none";
+            }
+
+            if (categoryChartInstance) {
+                categoryChartInstance.destroy();
+            }
+
+            // Sleek light library color settings matching design tokens
+            categoryChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Titles in Category',
+                        data: dataCounts,
+                        backgroundColor: [
+                            'rgba(90, 143, 173, 0.65)',  // blue
+                            'rgba(82, 183, 102, 0.65)',  // green
+                            'rgba(255, 167, 38, 0.65)',   // orange
+                            'rgba(171, 71, 188, 0.65)',   // purple
+                            'rgba(120, 144, 156, 0.65)',  // gray-blue
+                            'rgba(236, 64, 122, 0.65)'    // pink
+                        ],
+                        borderColor: [
+                            '#5A8FAD',
+                            '#52B766',
+                            '#FFA726',
+                            '#AB47BC',
+                            '#78909C',
+                            '#EC407A'
+                        ],
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Outfit', sans-serif",
+                                    size: 11
+                                },
+                                boxWidth: 12
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+    </script>
+</body>
+</html>

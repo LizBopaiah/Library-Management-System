@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Books Catalog - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <div style="margin-bottom: 30px;">
+                <span class="hero-subtitle">OUR COLLECTION</span>
+                <h1 class="serif-title" style="font-size: 2.2rem; margin-top: 5px;">Explore the Archives</h1>
+                <p style="color: var(--text-secondary); font-size: 0.95rem;">Search by title, author, publisher, or ISBN instantly.</p>
+            </div>
+
+            <!-- Modern Search Drawer -->
+            <section class="search-section">
+                <div class="search-bar-row">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="search-query" class="form-control" placeholder="Search thousands of titles, authors or ISBNs..." style="padding-left: 45px; border-radius: var(--radius-lg); height: 50px;" oninput="debouncedSearch()">
+                        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-hint); font-size: 1.1rem;"></i>
+                        <button class="voice-search-btn" id="voice-search-btn" onclick="startVoiceRecognition()" title="Voice Enabled Search">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <i class="fa-solid fa-filter" style="color: var(--color-blue-primary);"></i>
+                        <span style="font-size: 0.9rem; font-weight: 500; color: var(--text-secondary);">Filter Category:</span>
+                    </div>
+                    <select id="category-filter" class="filter-select" onchange="resetAndSearch()">
+                        <option value="">All Categories</option>
+                        <!-- Loaded dynamically -->
+                    </select>
+                </div>
+            </section>
+
+            <!-- Book Listing -->
+            <div id="books-results-container">
+                <!-- Loader -->
+                <div class="loading-container" id="books-loader" style="display: none;">
+                    <div class="spinner"></div>
+                    <span class="loading-text">Searching archives...</span>
+                </div>
+
+                <!-- Grid of Books -->
+                <div class="books-grid" id="books-grid">
+                    <!-- Books Rendered Dynamically -->
+                </div>
+                
+                <!-- Empty State -->
+                <div class="empty-state" id="books-empty-state" style="display: none;">
+                    <span class="empty-state-icon">🔍</span>
+                    <h3 class="empty-state-title">No books matched your query</h3>
+                    <p class="empty-state-desc">Try widening your search keywords, clearing categories, or checking spelling details.</p>
+                </div>
+
+                <!-- Pagination Drawer -->
+                <div class="pagination-container" id="pagination-drawer" style="display: none;">
+                    <button class="pagination-btn" id="page-prev-btn" onclick="changePage(-1)" title="Previous Page">&laquo;</button>
+                    <span id="page-indicator" style="font-size: 0.9rem; font-weight: 600; padding: 0 10px;">Page 1 of 1</span>
+                    <button class="pagination-btn" id="page-next-btn" onclick="changePage(1)" title="Next Page">&raquo;</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Global variables
+        let currentSearchQuery = "";
+        let currentCategoryId = "";
+        let currentPage = 1;
+        const limitPerPage = 8;
+        let searchTimeout = null;
+        let favoriteBookIds = new Set();
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            // Check session
+            setTimeout(async () => {
+                await fetchCategories();
+                
+                if (currentUser) {
+                    await fetchUserFavorites();
+                }
+                
+                await doSearch();
+            }, 350);
+        });
+
+        async function fetchCategories() {
+            const response = await apiFetch("/api/categories");
+            if (response && response.ok) {
+                const categories = await response.json();
+                const select = document.getElementById("category-filter");
+                
+                categories.forEach(cat => {
+                    const option = document.createElement("option");
+                    option.value = cat.id;
+                    option.innerText = cat.name;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        async function fetchUserFavorites() {
+            const response = await apiFetch("/api/books/favorites/list");
+            if (response && response.ok) {
+                const favorites = await response.json();
+                favoriteBookIds = new Set(favorites.map(f => f.id));
+            }
+        }
+
+        // Typing debounce: prevents triggering search on every single keystroke
+        function debouncedSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                resetAndSearch();
+            }, 400); // 400ms delay
+        }
+
+        function resetAndSearch() {
+            currentPage = 1;
+            doSearch();
+        }
+
+        async function doSearch() {
+            const queryVal = document.getElementById("search-query").value.trim();
+            const catVal = document.getElementById("category-filter").value;
+            
+            const grid = document.getElementById("books-grid");
+            const empty = document.getElementById("books-empty-state");
+            const loader = document.getElementById("books-loader");
+            const pagination = document.getElementById("pagination-drawer");
+            
+            grid.innerHTML = "";
+            empty.style.display = "none";
+            loader.style.display = "block";
+            pagination.style.display = "none";
+            
+            let url = `/api/books?q=${encodeURIComponent(queryVal)}&page=${currentPage}&limit=${limitPerPage}`;
+            if (catVal) {
+                url += `&category_id=${catVal}`;
+            }
+            
+            const response = await apiFetch(url);
+            loader.style.display = "none";
+            
+            if (response && response.ok) {
+                const data = await response.json();
+                const books = data.books;
+                
+                if (books.length === 0) {
+                    empty.style.display = "block";
+                    return;
+                }
+                
+                let html = "";
+                books.forEach(b => {
+                    const isAvailable = b.available_quantity > 0;
+                    const isFavorited = favoriteBookIds.has(b.id);
+                    const heartClass = isFavorited ? 'fa-solid fa-heart favorited' : 'fa-regular fa-heart';
+                    
+                    html += `
+                        <div class="book-card">
+                            <div class="book-cover-wrapper" onclick="goToDetails(${b.id})" style="cursor: pointer;">
+                                <img src="${b.cover_image}" alt="Cover Image" class="book-cover">
+                                <span class="book-availability ${isAvailable ? 'available-badge' : 'out-badge'}">
+                                    ${isAvailable ? 'Available' : 'Out of Stock'}
+                                </span>
+                            </div>
+                            <div class="book-card-info">
+                                <span class="book-card-category">${b.category_name}</span>
+                                <h3 class="book-card-title" onclick="goToDetails(${b.id})" style="cursor: pointer;" title="${b.title}">${b.title}</h3>
+                                <span class="book-card-author">By ${b.author}</span>
+                                
+                                <div class="book-rating-row">
+                                    <i class="fa-solid fa-star star-icon"></i>
+                                    <span>${b.avg_rating > 0 ? b.avg_rating.toFixed(1) : 'No Ratings'}</span>
+                                </div>
+
+                                <div class="book-card-footer">
+                                    <button class="btn btn-secondary btn-sm" onclick="goToDetails(${b.id})" style="padding: 4px 10px; font-size: 0.75rem;">
+                                        View details
+                                    </button>
+                                    ${currentUser && currentUser.role === 'student' ? `
+                                        <button class="favorite-toggle-btn ${isFavorited ? 'favorited' : ''}" onclick="toggleFavoriteBook(event, ${b.id}, this)" title="Save to favorites">
+                                            <i class="${heartClass}"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                grid.innerHTML = html;
+                
+                // Pagination configuration
+                if (data.pages > 1) {
+                    pagination.style.display = "flex";
+                    document.getElementById("page-indicator").innerText = `Page ${data.page} of ${data.pages}`;
+                    document.getElementById("page-prev-btn").disabled = data.page === 1;
+                    document.getElementById("page-next-btn").disabled = data.page === data.pages;
+                }
+            } else {
+                showToast("Failed to search books collection.", "error");
+            }
+        }
+
+        function changePage(direction) {
+            currentPage += direction;
+            doSearch();
+            window.scrollTo({ top: 300, behavior: 'smooth' });
+        }
+
+        function goToDetails(bookId) {
+            window.location.href = `/static/book-details.html?id=${bookId}`;
+        }
+
+        async function toggleFavoriteBook(event, bookId, btnElement) {
+            event.stopPropagation();
+            if (!currentUser) {
+                showToast("Please register or login to save favorites.", "error");
+                return;
+            }
+            
+            const response = await apiFetch(`/api/books/${bookId}/favorite`, { method: "POST" });
+            if (response && response.ok) {
+                const data = await response.json();
+                const icon = btnElement.querySelector("i");
+                
+                if (data.favorited) {
+                    btnElement.classList.add("favorited");
+                    icon.className = "fa-solid fa-heart favorited";
+                    favoriteBookIds.add(bookId);
+                    showToast("Added to favorites!", "success");
+                } else {
+                    btnElement.classList.remove("favorited");
+                    icon.className = "fa-regular fa-heart";
+                    favoriteBookIds.delete(bookId);
+                    showToast("Removed from favorites.", "info");
+                }
+            }
+        }
+
+        // --- SPEECH-TO-TEXT VOICE SEARCH ---
+        function startVoiceRecognition() {
+            // Check browser support
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast("Voice search is not supported in this browser.", "error");
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            const micBtn = document.getElementById("voice-search-btn");
+            micBtn.style.color = "var(--color-red-primary)";
+            micBtn.style.transform = "translateY(-50%) scale(1.2)";
+            showToast("Listening... Speak now!", "info");
+
+            recognition.start();
+
+            recognition.onresult = (event) => {
+                const spokenText = event.results[0][0].transcript;
+                document.getElementById("search-query").value = spokenText;
+                showToast(`Searching for: "${spokenText}"`, "success");
+                resetAndSearch();
+            };
+
+            recognition.onspeechend = () => {
+                recognition.stop();
+                resetMicButton();
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech recognition error:", event.error);
+                showToast("Could not recognize speech. Try again.", "error");
+                resetMicButton();
+            };
+
+            function resetMicButton() {
+                micBtn.style.color = "var(--text-secondary)";
+                micBtn.style.transform = "translateY(-50%) scale(1)";
+            }
+        }
+    </script>
+</body>
+</html>

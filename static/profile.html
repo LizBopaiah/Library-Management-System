@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container" style="max-width: 900px;">
+            <div style="margin-bottom: 30px; text-align: center;">
+                <span class="hero-subtitle">PERSONAL SETTINGS</span>
+                <h1 class="serif-title" style="font-size: 2.2rem; margin-top: 5px;">Manage My Profile</h1>
+                <p style="color: var(--text-secondary); font-size: 0.95rem;">Update your avatar, edit contact
+                    coordinates, or set a secure password.</p>
+            </div>
+
+            <div class="dashboard-grid" style="grid-template-columns: 2fr 3fr;">
+                <!-- Left: Avatar Upload Card -->
+                <div class="card" style="text-align: center; height: fit-content; padding: 30px;">
+                    <div class="profile-avatar-container">
+                        <img id="profile-avatar-large" class="profile-avatar-large"
+                            src="/static/uploads/default_avatar.png" alt="Profile Image">
+                        <label for="avatar-file-input" class="avatar-edit-overlay" title="Upload new photo">
+                            <i class="fa-solid fa-camera"></i>
+                        </label>
+                        <input type="file" id="avatar-file-input" accept="image/*" onchange="uploadProfilePhoto()">
+                    </div>
+
+                    <h3 class="serif-title" id="profile-name-label" style="font-size: 1.2rem; margin-bottom: 4px;">John
+                        Reader</h3>
+                    <p style="color: var(--color-blue-primary); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;"
+                        id="profile-role-label">Student</p>
+
+                    <div
+                        style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px; text-align: left; font-size: 0.85rem; color: var(--text-secondary);">
+                        <p style="margin-bottom: 8px;"><i class="fa-solid fa-envelope"
+                                style="margin-right: 6px; width: 15px;"></i> <span
+                                id="profile-email-label">email@example.com</span></p>
+                        <p><i class="fa-solid fa-calendar-days" style="margin-right: 6px; width: 15px;"></i> Joined:
+                            <span id="profile-joined-label">—</span></p>
+                    </div>
+                </div>
+
+                <!-- Right: Profile & Password Forms -->
+                <div>
+                    <!-- Form 1: Details Update -->
+                    <div class="card" style="margin-bottom: 30px; padding: 25px;">
+                        <h3 class="serif-title"
+                            style="font-size: 1.25rem; margin-bottom: 20px; color: var(--color-blue-dark); display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-user-gear"></i> Update Metadata
+                        </h3>
+                        <form id="profile-details-form" onsubmit="handleDetailsUpdate(event)">
+                            <div class="form-group">
+                                <label for="update-name">Full Name</label>
+                                <input type="text" id="update-name" class="form-control" placeholder="Full name"
+                                    required>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div class="form-group">
+                                    <label for="update-contact">Contact Number</label>
+                                    <input type="text" id="update-contact" class="form-control"
+                                        placeholder="Contact number">
+                                </div>
+                                <div class="form-group">
+                                    <label for="update-age">Age Details</label>
+                                    <input type="number" id="update-age" class="form-control" min="5" max="120"
+                                        placeholder="Age">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 10px;">
+                                Save Personal Details <i class="fa-solid fa-floppy-disk"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Form 2: Password Change -->
+                    <div class="card" style="padding: 25px;">
+                        <h3 class="serif-title"
+                            style="font-size: 1.25rem; margin-bottom: 20px; color: var(--color-blue-dark); display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-shield-halved"></i> Change Password
+                        </h3>
+                        <form id="profile-password-form" onsubmit="handlePasswordChange(event)">
+                            <div class="form-group">
+                                <label for="current-password">Current Password</label>
+                                <input type="password" id="current-password" class="form-control"
+                                    placeholder="Enter current password" required autocomplete="current-password">
+                            </div>
+                            <div class="form-group">
+                                <label for="new-password">New Password</label>
+                                <input type="password" id="new-password" class="form-control"
+                                    placeholder="Minimum 6 characters" required autocomplete="new-password">
+                            </div>
+                            <div class="form-group">
+                                <label for="confirm-password">Confirm New Password</label>
+                                <input type="password" id="confirm-password" class="form-control"
+                                    placeholder="Confirm your new password" required autocomplete="new-password">
+                            </div>
+                            <button type="submit" class="btn btn-secondary btn-sm" style="margin-top: 10px;">
+                                Reset Password Credential <i class="fa-solid fa-key"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Check session
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else {
+                    populateProfileFields();
+                }
+            }, 350);
+        });
+
+        function populateProfileFields() {
+            // Fill Left Card info
+            document.getElementById("profile-name-label").innerText = currentUser.name;
+            document.getElementById("profile-role-label").innerText = currentUser.role;
+            document.getElementById("profile-email-label").innerText = currentUser.email;
+
+            if (currentUser.profile_image) {
+                document.getElementById("profile-avatar-large").src = currentUser.profile_image;
+            }
+
+            const joinDate = new Date(currentUser.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById("profile-joined-label").innerText = joinDate;
+
+            // Fill Input Fields
+            document.getElementById("update-name").value = currentUser.name;
+            document.getElementById("update-contact").value = currentUser.contact || "";
+            document.getElementById("update-age").value = currentUser.age || "";
+        }
+
+        async function handleDetailsUpdate(e) {
+            e.preventDefault();
+            const name = document.getElementById("update-name").value.trim();
+            const contact = document.getElementById("update-contact").value.trim();
+            const ageVal = document.getElementById("update-age").value;
+
+            if (!name) {
+                showToast("Name field cannot be left blank.", "error");
+                return;
+            }
+
+            const response = await apiFetch("/api/profile/update", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name,
+                    contact: contact || null,
+                    age: ageVal ? parseInt(ageVal) : null
+                })
+            });
+
+            if (response && response.ok) {
+                const data = await response.json();
+                currentUser = data.user;
+                showToast("Personal details updated successfully!", "success");
+                populateProfileFields();
+                initHeader(); // Refresh top navbar details instantly!
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Failed to update profile details.", "error");
+            }
+        }
+
+        async function handlePasswordChange(e) {
+            e.preventDefault();
+            const currentPassword = document.getElementById("current-password").value;
+            const newPassword = document.getElementById("new-password").value;
+            const confirmPassword = document.getElementById("confirm-password").value;
+
+            if (newPassword.length < 6) {
+                showToast("New password must be at least 6 characters.", "error");
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                showToast("New passwords do not match.", "error");
+                return;
+            }
+
+            const response = await apiFetch("/api/profile/password", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+            });
+
+            if (response && response.ok) {
+                showToast("Password updated successfully!", "success");
+                document.getElementById("profile-password-form").reset();
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Password update failed.", "error");
+            }
+        }
+
+        async function uploadProfilePhoto() {
+            const fileInput = document.getElementById("avatar-file-input");
+            const file = fileInput.files[0];
+
+            if (!file) return;
+
+            // Check if actual image
+            if (!file.type.startsWith("image/")) {
+                showToast("Please upload an image file format.", "error");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const token = localStorage.getItem("token") || getCookie("token");
+            const headers = {};
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
+            showToast("Uploading avatar...", "info");
+
+            try {
+                const response = await fetch("/api/profile/avatar", {
+                    method: "POST",
+                    headers: headers,
+                    body: formData
+                });
+
+                if (response && response.ok) {
+                    const data = await response.json();
+
+                    // Update visual avatars
+                    document.getElementById("profile-avatar-large").src = data.profile_image;
+                    showToast("Avatar image updated!", "success");
+
+                    // Sync system and reload header
+                    currentUser.profile_image = data.profile_image;
+                    initHeader();
+                } else {
+                    showToast("Avatar upload failed on server.", "error");
+                }
+            } catch (err) {
+                console.error("Upload error:", err);
+                showToast("Connection failed during file upload.", "error");
+            }
+        }
+    </script>
+</body>
+
+</html>

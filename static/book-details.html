@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Details - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <!-- Back Button -->
+            <div style="margin-bottom: 25px;">
+                <a href="/static/search-books.html" style="font-weight: 500; display: inline-flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Catalogue
+                </a>
+            </div>
+
+            <!-- Loader -->
+            <div class="loading-container" id="details-loader">
+                <div class="spinner"></div>
+                <span class="loading-text">Retrieving book metadata...</span>
+            </div>
+
+            <!-- Main Content Card (Hidden until loaded) -->
+            <div id="details-content" style="display: none;">
+                <div class="book-details-wrapper">
+                    <!-- Left: Cover & Specifications -->
+                    <div class="book-details-left">
+                        <img id="book-cover" class="book-details-cover" src="/static/uploads/default_book.png" alt="Book Cover">
+                        
+                        <div class="book-spec-grid">
+                            <div class="spec-item">
+                                <span class="spec-label">Language</span>
+                                <div class="spec-val" id="book-lang">English</div>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Published</span>
+                                <div class="spec-val" id="book-year">2008</div>
+                            </div>
+                        </div>
+
+                        <!-- QR Code Generator Card -->
+                        <div class="qr-code-box" style="margin: 25px auto 0 auto;">
+                            <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; text-align: center;">Scan for Mobile Details</span>
+                            <img id="book-qr" src="" alt="Book QR Code" style="width: 120px; height: 120px; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px; background-color: white;">
+                        </div>
+                    </div>
+
+                    <!-- Right: Info, Actions & Reviews -->
+                    <div>
+                        <span class="book-card-category" id="book-category" style="font-size: 0.95rem; margin-bottom: 10px; display: block;">Computer Science</span>
+                        <h1 class="serif-title" id="book-title" style="font-size: 2.2rem; margin-bottom: 10px; line-height: 1.2;">Clean Code</h1>
+                        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 20px;" id="book-author">By Robert C. Martin</p>
+
+                        <!-- Stats Row -->
+                        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 25px; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95rem;">
+                                <i class="fa-solid fa-star star-icon" style="font-size: 1.1rem;"></i>
+                                <span id="book-avg-rating">0.0</span>
+                            </div>
+                            <div style="height: 15px; width: 1px; background-color: var(--border-color);"></div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                                ISBN: <strong id="book-isbn" style="color: var(--text-primary);">9780132350884</strong>
+                            </div>
+                            <div style="height: 15px; width: 1px; background-color: var(--border-color);"></div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                                Publisher: <strong id="book-publisher" style="color: var(--text-primary);">Prentice Hall</strong>
+                            </div>
+                        </div>
+
+                        <!-- Availability Indicator Card -->
+                        <div class="card" style="padding: 20px; margin-bottom: 30px; background-color: var(--color-blue-light); border-color: rgba(90, 143, 173, 0.15); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                            <div>
+                                <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 4px;">Inventory Status</span>
+                                <span id="stock-badge" class="badge badge-approved" style="font-size: 0.85rem; padding: 5px 12px;">In Stock</span>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.80rem; color: var(--text-secondary); display: block; text-align: right;" id="stock-numbers">Available: 5 / Total: 5</span>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div style="margin-bottom: 35px;">
+                            <h3 class="serif-title" style="font-size: 1.25rem; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">Book Description</h3>
+                            <p id="book-desc" style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.7; text-align: justify;"></p>
+                        </div>
+
+                        <!-- Borrow Actions Card -->
+                        <div id="borrow-actions-panel" style="margin-bottom: 40px;">
+                            <!-- Populated dynamically via javascript -->
+                        </div>
+
+                        <!-- Reviews Segment -->
+                        <div>
+                            <h3 class="serif-title" style="font-size: 1.25rem; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">Peer Ratings & Reviews</h3>
+                            
+                            <!-- Add Review Form (Only Student) -->
+                            <div id="review-form-container" class="card" style="padding: 20px; margin-bottom: 30px; display: none;">
+                                <h4 style="font-weight: 600; margin-bottom: 15px; font-size: 1rem;">Share Your Experience</h4>
+                                <form id="review-form" onsubmit="submitReview(event)">
+                                    <div class="form-group" style="margin-bottom: 15px;">
+                                        <label for="review-rating">Select Rating Score</label>
+                                        <select id="review-rating" class="form-control" style="width: 150px;" required>
+                                            <option value="5" selected>⭐️⭐️⭐️⭐️⭐️ (5/5)</option>
+                                            <option value="4">⭐️⭐️⭐️⭐️ (4/5)</option>
+                                            <option value="3">⭐️⭐️⭐️ (3/5)</option>
+                                            <option value="2">⭐️⭐️ (2/5)</option>
+                                            <option value="1">⭐️ (1/5)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 15px;">
+                                        <label for="review-text">Written Comments</label>
+                                        <textarea id="review-text" class="form-control" rows="3" placeholder="Write your review or study notes..."></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm">Submit Review <i class="fa-solid fa-paper-plane"></i></button>
+                                </form>
+                            </div>
+
+                            <!-- List of Reviews -->
+                            <div id="reviews-list-container">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Get URL Query Book ID
+        const urlParams = new URLSearchParams(window.location.search);
+        const bookId = parseInt(urlParams.get("id"));
+
+        if (!bookId || isNaN(bookId)) {
+            showToast("Invalid Book ID selected.", "error");
+            setTimeout(() => {
+                window.location.href = "/static/search-books.html";
+            }, 1000);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(async () => {
+                await fetchBookMetadata();
+            }, 350);
+        });
+
+        async function fetchBookMetadata() {
+            const response = await apiFetch(`/api/books/${bookId}`);
+            
+            document.getElementById("details-loader").style.display = "none";
+            
+            if (response && response.ok) {
+                const book = await response.json();
+                
+                // Set text fields
+                document.getElementById("book-title").innerText = book.title;
+                document.getElementById("book-author").innerText = `By ${book.author}`;
+                document.getElementById("book-category").innerText = book.category_name;
+                document.getElementById("book-isbn").innerText = book.isbn;
+                document.getElementById("book-publisher").innerText = book.publisher || "Not Specified";
+                document.getElementById("book-lang").innerText = book.language || "Not Specified";
+                document.getElementById("book-year").innerText = book.published_year || "Not Specified";
+                document.getElementById("book-avg-rating").innerText = book.avg_rating > 0 ? book.avg_rating.toFixed(1) : "No Ratings";
+                document.getElementById("book-desc").innerText = book.description || "No description provided for this catalog volume.";
+                
+                if (book.cover_image) {
+                    document.getElementById("book-cover").src = book.cover_image;
+                }
+                
+                // Configure Stock badges
+                const stockBadge = document.getElementById("stock-badge");
+                const stockNumbers = document.getElementById("stock-numbers");
+                
+                stockNumbers.innerText = `Available: ${book.available_quantity} / Total Stack: ${book.quantity}`;
+                
+                if (book.available_quantity > 0) {
+                    stockBadge.className = "badge badge-approved";
+                    stockBadge.innerText = "In Stock";
+                } else {
+                    stockBadge.className = "badge badge-rejected";
+                    stockBadge.innerText = "Out of Stock";
+                }
+                
+                // Generate QR Code dynamically via public server API
+                const pageUrl = window.location.href;
+                document.getElementById("book-qr").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(pageUrl)}`;
+                
+                // Show core card
+                document.getElementById("details-content").style.display = "block";
+                
+                // Setup Borrow Actions
+                setupBorrowPanel(book);
+                
+                // Setup Review list
+                renderReviews(book.reviews);
+            } else {
+                showToast("Failed to fetch book archives.", "error");
+            }
+        }
+
+        async function setupBorrowPanel(book) {
+            const panel = document.getElementById("borrow-actions-panel");
+            panel.innerHTML = "";
+            
+            if (!currentUser) {
+                panel.innerHTML = `
+                    <div class="card" style="padding: 20px; text-align: center; border-style: dashed;">
+                        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 15px;">Please sign in to check book availability or request borrowings.</p>
+                        <a href="/static/login.html" class="btn btn-primary btn-sm">Sign In to Request</a>
+                    </div>
+                `;
+                return;
+            }
+
+            if (currentUser.role === 'librarian') {
+                panel.innerHTML = `
+                    <div style="display: flex; gap: 15px; width: 100%;">
+                        <a href="/static/manage-books.html?id=${book.id}" class="btn btn-primary" style="flex: 1;">
+                            <i class="fa-solid fa-pen-to-square"></i> Modify Book Details (Admin)
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            // If reader, verify if they already requested or hold this book
+            const historyResponse = await apiFetch("/api/user/issued-books");
+            if (historyResponse && historyResponse.ok) {
+                const logs = await historyResponse.json();
+                
+                const activeLog = logs.find(log => log.book_id === book.id && (log.status === 'requested' || log.status === 'approved'));
+                
+                if (activeLog) {
+                    if (activeLog.status === 'requested') {
+                        panel.innerHTML = `
+                            <button class="btn btn-secondary" style="width: 100%; cursor: not-allowed;" disabled>
+                                <i class="fa-solid fa-spinner fa-spin"></i> Issue Verification Pending
+                            </button>
+                        `;
+                    } else if (activeLog.status === 'approved') {
+                        panel.innerHTML = `
+                            <div class="alert-banner info" style="margin-bottom: 0;">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>You have this book! It is due on <strong>${activeLog.due_date}</strong>. Return it at the library desk.</span>
+                            </div>
+                        `;
+                    }
+                } else {
+                    // No active log, they can request if stock is available
+                    if (book.available_quantity > 0) {
+                        panel.innerHTML = `
+                            <button class="btn btn-primary" style="width: 100%;" onclick="requestBookBorrow()">
+                                Request to Issue Book <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        `;
+                    } else {
+                        panel.innerHTML = `
+                            <button class="btn btn-secondary" style="width: 100%; cursor: not-allowed;" disabled>
+                                Currently Out of Stock <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+                        `;
+                    }
+                }
+                
+                // Show review form to student
+                document.getElementById("review-form-container").style.display = "block";
+            }
+        }
+
+        async function requestBookBorrow() {
+            const response = await apiFetch(`/api/books/${bookId}/request`, { method: "POST" });
+            if (response && response.ok) {
+                showToast("Request submitted successfully! Awaiting verification.", "success");
+                
+                // Re-setup the details page to reflect disabled state
+                setTimeout(async () => {
+                    await fetchBookMetadata();
+                }, 800);
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Request failed.", "error");
+            }
+        }
+
+        function renderReviews(reviews) {
+            const container = document.getElementById("reviews-list-container");
+            container.innerHTML = "";
+            
+            if (reviews.length === 0) {
+                container.innerHTML = `
+                    <p style="font-size: 0.9rem; color: var(--text-secondary); text-align: center; padding: 20px 0;">No reviews written yet. Be the first reader to review!</p>
+                `;
+                return;
+            }
+
+            let html = "";
+            reviews.forEach(r => {
+                const stars = "⭐️".repeat(r.rating);
+                const reviewDate = new Date(r.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+                
+                html += `
+                    <div class="review-row">
+                        <div class="review-header">
+                            <div class="review-user-info">
+                                <img src="${r.profile_image || '/static/uploads/default_avatar.png'}" alt="Avatar" class="review-avatar">
+                                <div>
+                                    <span style="font-size: 0.9rem; font-weight: 600; color: var(--text-primary);">${r.user_name}</span>
+                                    <span style="font-size: 0.75rem; color: var(--text-hint); margin-left: 8px;">${reviewDate}</span>
+                                </div>
+                            </div>
+                            <span style="font-size: 0.85rem;">${stars}</span>
+                        </div>
+                        <p class="review-text">${r.review_text || 'Left rating without description comments.'}</p>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        async function submitReview(e) {
+            e.preventDefault();
+            const rating = parseInt(document.getElementById("review-rating").value);
+            const review_text = document.getElementById("review-text").value.trim();
+
+            const response = await apiFetch(`/api/books/${bookId}/review`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ rating, review_text })
+            });
+
+            if (response && response.ok) {
+                showToast("Review submitted successfully!", "success");
+                document.getElementById("review-text").value = "";
+                
+                // Refresh book specs
+                setTimeout(async () => {
+                    await fetchBookMetadata();
+                }, 800);
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Failed to submit review.", "error");
+            }
+        }
+    </script>
+</body>
+</html>

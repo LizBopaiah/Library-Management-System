@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Readers - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <div style="margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <div>
+                    <span class="hero-subtitle">READER RECORDS</span>
+                    <h1 class="serif-title" style="font-size: 2.2rem; margin-top: 5px;">Library Students Registry</h1>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem;">Monitor student registration coordinates, avatars, ages, and library account creation dates.</p>
+                </div>
+                <a href="/static/dashboard-admin.html" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-gauge"></i> Admin Dashboard
+                </a>
+            </div>
+
+            <!-- Table Card -->
+            <div class="card" style="padding: 25px;">
+                <div id="users-registry-container">
+                    <!-- Loader -->
+                    <div class="loading-container">
+                        <div class="spinner"></div>
+                        <span class="loading-text">Retrieving student directories...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Verify session
+            setTimeout(async () => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else if (currentUser.role !== 'librarian') {
+                    window.location.href = "/static/dashboard-user.html";
+                } else {
+                    await fetchReaders();
+                }
+            }, 350);
+        });
+
+        async function fetchReaders() {
+            const response = await apiFetch("/api/admin/users");
+            const container = document.getElementById("users-registry-container");
+            
+            if (response && response.ok) {
+                const users = await response.json();
+                
+                if (users.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <span class="empty-state-icon">👥</span>
+                            <h3 class="empty-state-title">No students registered</h3>
+                            <p class="empty-state-desc">There are no reader accounts registered in the library database system currently.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = `
+                    <div class="table-responsive">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th>Avatar</th>
+                                    <th>Student Name</th>
+                                    <th>Email Address</th>
+                                    <th>Contact Phone</th>
+                                    <th>Age Details</th>
+                                    <th>Account Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                users.forEach(u => {
+                    const joined = new Date(u.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+                    
+                    html += `
+                        <tr>
+                            <td>
+                                <img src="${u.profile_image || '/static/uploads/default_avatar.png'}" alt="Avatar" style="width: 38px; height: 38px; object-fit: cover; border-radius: 50%; border: 1.5px solid var(--color-blue-primary);">
+                            </td>
+                            <td><strong>${u.name}</strong></td>
+                            <td>${u.email}</td>
+                            <td>${u.contact || '—'}</td>
+                            <td>${u.age ? `${u.age} yrs` : '—'}</td>
+                            <td>${joined}</td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = `<p style="color: var(--color-red-primary); text-align: center;">Failed to fetch library students database.</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Books Catalog - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container" style="max-width: 900px;">
+            <div style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+                <a href="/static/dashboard-admin.html" style="font-weight: 500; display: inline-flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Workspace
+                </a>
+                <button class="btn btn-secondary btn-sm" onclick="openCategoryModal()">
+                    <i class="fa-solid fa-tags"></i> Manage Categories
+                </button>
+            </div>
+
+            <!-- Add/Edit Card -->
+            <div class="card" style="padding: 35px; margin-bottom: 40px;">
+                <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+                    <h1 class="serif-title" id="form-heading-title" style="font-size: 1.8rem;">Add New Book Item</h1>
+                    <button class="btn btn-danger btn-sm" id="delete-book-btn" style="display: none;" onclick="deleteBookItem()">
+                        <i class="fa-solid fa-trash"></i> Delete Book
+                    </button>
+                </div>
+
+                <form id="book-form" onsubmit="handleBookSubmit(event)">
+                    <!-- Row 1: Title & Author -->
+                    <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px;">
+                        <div class="form-group">
+                            <label for="book-title">Book Title</label>
+                            <input type="text" id="book-title" class="form-control" placeholder="e.g. Clean Code" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-author">Author Name</label>
+                            <input type="text" id="book-author" class="form-control" placeholder="e.g. Robert C. Martin" required>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: ISBN & Category selection -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label for="book-isbn">ISBN Number</label>
+                            <input type="text" id="book-isbn" class="form-control" placeholder="e.g. 9780132350884" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-category">Genre Category</label>
+                            <select id="book-category" class="form-control" required>
+                                <option value="" disabled selected>Select category...</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Publisher, Language, Year -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label for="book-publisher">Publisher</label>
+                            <input type="text" id="book-publisher" class="form-control" placeholder="e.g. Prentice Hall">
+                        </div>
+                        <div class="form-group">
+                            <label for="book-language">Language</label>
+                            <input type="text" id="book-language" class="form-control" placeholder="e.g. English">
+                        </div>
+                        <div class="form-group">
+                            <label for="book-year">Published Year</label>
+                            <input type="number" id="book-year" class="form-control" min="1000" max="2100" placeholder="2008">
+                        </div>
+                    </div>
+
+                    <!-- Row 4: Quantity & Cover Upload -->
+                    <div style="display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 20px;">
+                        <div class="form-group">
+                            <label for="book-quantity">Quantity Stock</label>
+                            <input type="number" id="book-quantity" class="form-control" min="1" max="1000" value="5" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-cover-input">Book Cover Image</label>
+                            <input type="file" id="book-cover-input" class="form-control" accept="image/*" style="padding: 8px 12px;">
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Description -->
+                    <div class="form-group" style="margin-bottom: 25px;">
+                        <label for="book-desc">Detailed Volume Description</label>
+                        <textarea id="book-desc" class="form-control" rows="4" placeholder="Brief summary, chapters preview, or educational scope..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        Save Book Catalog Volume <i class="fa-solid fa-circle-check"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- CATEGORIES MODAL -->
+    <div class="modal-overlay" id="category-modal">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="modal-header">
+                <h3 class="modal-title serif-title"><i class="fa-solid fa-tags"></i> Library Categories</h3>
+                <button class="modal-close" onclick="closeCategoryModal()">&times;</button>
+            </div>
+            
+            <!-- List of existing Categories -->
+            <div style="margin-bottom: 25px; max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px;" id="categories-modal-list">
+                <!-- Categories rendered dynamically -->
+            </div>
+
+            <!-- Form: Add Category -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <h4 style="font-weight: 600; margin-bottom: 12px; font-size: 0.95rem;">Create New Category</h4>
+                <form id="category-form" onsubmit="createCategory(event)">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="category-name">Category Title</label>
+                        <input type="text" id="category-name" class="form-control" placeholder="e.g. Science Fiction" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="category-desc">Description (Optional)</label>
+                        <input type="text" id="category-desc" class="form-control" placeholder="Short description details...">
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm" style="width: 100%;">
+                        Add New Category <i class="fa-solid fa-plus"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Check URL Query ID
+        const urlParams = new URLSearchParams(window.location.search);
+        const bookId = parseInt(urlParams.get("id"));
+        
+        let existingBookData = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Verify Librarian status
+            setTimeout(async () => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else if (currentUser.role !== 'librarian') {
+                    window.location.href = "/static/dashboard-user.html";
+                } else {
+                    await fetchCategories();
+                    
+                    if (bookId && !isNaN(bookId)) {
+                        await loadBookForEdit();
+                    }
+                }
+            }, 350);
+        });
+
+        async function fetchCategories() {
+            const response = await apiFetch("/api/categories");
+            if (response && response.ok) {
+                const categories = await response.json();
+                
+                // Populating dropdown selector
+                const select = document.getElementById("book-category");
+                
+                // Clear all options except default
+                select.innerHTML = '<option value="" disabled selected>Select category...</option>';
+                
+                categories.forEach(cat => {
+                    const option = document.createElement("option");
+                    option.value = cat.id;
+                    option.innerText = cat.name;
+                    select.appendChild(option);
+                });
+                
+                // Populate category list in modal
+                renderCategoryModalList(categories);
+            }
+        }
+
+        function renderCategoryModalList(categories) {
+            const list = document.getElementById("categories-modal-list");
+            list.innerHTML = "";
+            
+            categories.forEach(cat => {
+                const row = document.createElement("div");
+                row.style.display = "flex";
+                row.style.justify = "space-between";
+                row.style.alignItems = "center";
+                row.style.padding = "8px 5px";
+                row.style.borderBottom = "1px solid var(--border-color)";
+                row.style.fontSize = "0.85rem";
+                
+                row.innerHTML = `
+                    <div>
+                        <strong>${cat.name}</strong>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px;">${cat.description || 'No description'}</p>
+                    </div>
+                    <button class="btn btn-danger btn-sm" style="padding: 2px 8px; font-size: 0.7rem;" onclick="deleteCategory(${cat.id})">
+                        Delete
+                    </button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        async function loadBookForEdit() {
+            const response = await apiFetch(`/api/books/${bookId}`);
+            if (response && response.ok) {
+                existingBookData = await response.json();
+                
+                // Adjust titles & visibility
+                document.getElementById("form-heading-title").innerText = "Modify Book Details";
+                document.getElementById("delete-book-btn").style.display = "inline-flex";
+                
+                // Pre-fill input forms
+                document.getElementById("book-title").value = existingBookData.title;
+                document.getElementById("book-author").value = existingBookData.author;
+                document.getElementById("book-isbn").value = existingBookData.isbn;
+                document.getElementById("book-category").value = existingBookData.category_id;
+                document.getElementById("book-publisher").value = existingBookData.publisher || "";
+                document.getElementById("book-language").value = existingBookData.language || "";
+                document.getElementById("book-year").value = existingBookData.published_year || "";
+                document.getElementById("book-quantity").value = existingBookData.quantity;
+                document.getElementById("book-desc").value = existingBookData.description || "";
+            } else {
+                showToast("Failed to retrieve book metadata.", "error");
+            }
+        }
+
+        async function handleBookSubmit(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById("book-title").value.trim();
+            const author = document.getElementById("book-author").value.trim();
+            const isbn = document.getElementById("book-isbn").value.trim();
+            const category_id = document.getElementById("book-category").value;
+            const publisher = document.getElementById("book-publisher").value.trim();
+            const language = document.getElementById("book-language").value.trim();
+            const published_year = document.getElementById("book-year").value;
+            const quantity = parseInt(document.getElementById("book-quantity").value);
+            const description = document.getElementById("book-desc").value.trim();
+            const coverInput = document.getElementById("book-cover-input");
+            
+            // Validate Quantity
+            if (quantity <= 0) {
+                showToast("Quantity must be at least 1 book.", "error");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("title", title);
+            formData.append("author", author);
+            formData.append("isbn", isbn);
+            formData.append("category_id", category_id);
+            formData.append("quantity", quantity);
+            
+            if(publisher) formData.append("publisher", publisher);
+            if(language) formData.append("language", language);
+            if(published_year) formData.append("published_year", parseInt(published_year));
+            if(description) formData.append("description", description);
+            
+            if(coverInput.files[0]) {
+                formData.append("cover_image", coverInput.files[0]);
+            }
+
+            const token = localStorage.getItem("token") || getCookie("token");
+            const headers = {};
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
+            let url = "/api/books";
+            let method = "POST";
+            
+            if (bookId) {
+                url = `/api/books/${bookId}`;
+                method = "PUT";
+            }
+
+            showToast(bookId ? "Updating book..." : "Adding book...", "info");
+
+            try {
+                // Fetch wrapper doesn't do multipart form-data easily due to boundary config.
+                // We use standard fetch call for file upload.
+                const response = await fetch(url, {
+                    method: method,
+                    headers: headers,
+                    body: formData
+                });
+
+                if (response.ok) {
+                    showToast(bookId ? "Book details updated successfully!" : "Book added successfully!", "success");
+                    setTimeout(() => {
+                        window.location.href = "/static/dashboard-admin.html";
+                    }, 1000);
+                } else {
+                    const err = await response.json();
+                    showToast(err.detail || "Failed to commit book changes.", "error");
+                }
+            } catch (err) {
+                console.error("Submit error:", err);
+                showToast("Connection failed during submit.", "error");
+            }
+        }
+
+        async function deleteBookItem() {
+            if(!confirm("Are you sure you want to completely remove this book catalog volume?")) return;
+            
+            const response = await apiFetch(`/api/books/${bookId}`, { method: "DELETE" });
+            if (response && response.ok) {
+                showToast("Book deleted successfully!", "success");
+                setTimeout(() => {
+                    window.location.href = "/static/dashboard-admin.html";
+                }, 1000);
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Deletion block. Active borrowing logs present.", "error");
+            }
+        }
+
+        // --- CATEGORY DRAWER WORKFLOW ---
+        function openCategoryModal() {
+            document.getElementById("category-name").value = "";
+            document.getElementById("category-desc").value = "";
+            document.getElementById("category-modal").classList.add("active");
+        }
+
+        function closeCategoryModal() {
+            document.getElementById("category-modal").classList.remove("active");
+        }
+
+        async function createCategory(e) {
+            e.preventDefault();
+            const name = document.getElementById("category-name").value.trim();
+            const description = document.getElementById("category-desc").value.trim();
+
+            const response = await apiFetch("/api/categories", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, description: description || null })
+            });
+
+            if (response && response.ok) {
+                showToast("Category added successfully!", "success");
+                
+                // Refresh categories dropdown and modal list
+                await fetchCategories();
+                document.getElementById("category-form").reset();
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Failed to create category.", "error");
+            }
+        }
+
+        async function deleteCategory(catId) {
+            if(!confirm("Are you sure you want to remove this category?")) return;
+            
+            const response = await apiFetch(`/api/categories/${catId}`, { method: "DELETE" });
+            if (response && response.ok) {
+                showToast("Category deleted.", "success");
+                await fetchCategories();
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Cannot delete category linked to active book volumes.", "error");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Issue Tracking System - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container">
+            <div style="margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <div>
+                    <span class="hero-subtitle">ADMIN LENDING SYSTEM</span>
+                    <h1 class="serif-title" style="font-size: 2.2rem; margin-top: 5px;">Book Borrow Logs</h1>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem;">Track pending requests, active checkouts, returned items, and overdue fine logs.</p>
+                </div>
+                <a href="/static/dashboard-admin.html" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-gauge"></i> Admin Dashboard
+                </a>
+            </div>
+
+            <!-- Issue Tabs -->
+            <div style="display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; overflow-x: auto;">
+                <button class="btn btn-secondary btn-sm active" id="tab-requests-btn" onclick="switchTab('requests')" style="font-weight: 600;">
+                    Borrow Requests (<span id="count-requests">0</span>)
+                </button>
+                <button class="btn btn-secondary btn-sm" id="tab-issued-btn" onclick="switchTab('issued')" style="font-weight: 600;">
+                    Currently Issued (<span id="count-issued">0</span>)
+                </button>
+                <button class="btn btn-secondary btn-sm" id="tab-returned-btn" onclick="switchTab('returned')" style="font-weight: 600;">
+                    Returned Archives
+                </button>
+            </div>
+
+            <!-- TABS CONTENT -->
+            <!-- 1. Requests -->
+            <div class="card" id="content-requests" style="padding: 25px;">
+                <h3 class="serif-title" style="font-size: 1.25rem; margin-bottom: 20px;">Pending Verification</h3>
+                <div id="requests-list">
+                    <div class="loading-container"><div class="spinner"></div></div>
+                </div>
+            </div>
+
+            <!-- 2. Currently Issued -->
+            <div class="card" id="content-issued" style="display: none; padding: 25px;">
+                <h3 class="serif-title" style="font-size: 1.25rem; margin-bottom: 20px;">Active Lending Logs</h3>
+                <div id="issued-list">
+                    <div class="loading-container"><div class="spinner"></div></div>
+                </div>
+            </div>
+
+            <!-- 3. Returned -->
+            <div class="card" id="content-returned" style="display: none; padding: 25px;">
+                <h3 class="serif-title" style="font-size: 1.25rem; margin-bottom: 20px;">History Archives</h3>
+                <div id="returned-list">
+                    <div class="loading-container"><div class="spinner"></div></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        let allIssuesData = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Verify session
+            setTimeout(async () => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else if (currentUser.role !== 'librarian') {
+                    window.location.href = "/static/dashboard-user.html";
+                } else {
+                    await loadLendingLogs();
+                }
+            }, 350);
+        });
+
+        async function loadLendingLogs() {
+            const response = await apiFetch("/api/admin/issued-books");
+            if (response && response.ok) {
+                allIssuesData = await response.json();
+                
+                // Update dynamic counts
+                const requestsCount = allIssuesData.filter(log => log.status === 'requested').length;
+                const issuedCount = allIssuesData.filter(log => log.status === 'approved').length;
+                
+                document.getElementById("count-requests").innerText = requestsCount;
+                document.getElementById("count-issued").innerText = issuedCount;
+                
+                // Render all tabs
+                renderRequestsTab();
+                renderIssuedTab();
+                renderReturnedTab();
+            } else {
+                showToast("Failed to load lending database logs.", "error");
+            }
+        }
+
+        function switchTab(tabName) {
+            // Reset tab button states
+            document.getElementById("tab-requests-btn").classList.remove("active");
+            document.getElementById("tab-issued-btn").classList.remove("active");
+            document.getElementById("tab-returned-btn").classList.remove("active");
+            
+            document.getElementById(`tab-${tabName}-btn`).classList.add("active");
+            
+            // Hide all tab contents
+            document.getElementById("content-requests").style.display = "none";
+            document.getElementById("content-issued").style.display = "none";
+            document.getElementById("content-returned").style.display = "none";
+            
+            // Show target content
+            document.getElementById(`content-${tabName}`).style.display = "block";
+        }
+
+        // --- TAB RENDERING LOGIC ---
+        
+        function renderRequestsTab() {
+            const container = document.getElementById("requests-list");
+            const data = allIssuesData.filter(log => log.status === 'requested');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-state-icon">📋</span>
+                        <h3 class="empty-state-title">No pending requests</h3>
+                        <p class="empty-state-desc">There are currently no outstanding reader checkout requests awaiting verification.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Book Volume</th>
+                                <th>Reader Email</th>
+                                <th>Requested On</th>
+                                <th>Verify Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            data.forEach(item => {
+                const reqDate = new Date(item.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+                html += `
+                    <tr>
+                        <td>
+                            <strong>${item.title}</strong><br>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">ISBN: ${item.isbn}</span>
+                        </td>
+                        <td>
+                            <strong>${item.user_name}</strong><br>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">${item.user_email}</span>
+                        </td>
+                        <td>${reqDate}</td>
+                        <td>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-danger btn-sm" onclick="handleIssueAction(${item.id}, 'reject')" style="padding: 4px 10px; font-size: 0.75rem;">
+                                    Reject
+                                </button>
+                                <button class="btn btn-success btn-sm" onclick="handleIssueAction(${item.id}, 'approve')" style="padding: 4px 10px; font-size: 0.75rem;">
+                                    Approve Checkout
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function renderIssuedTab() {
+            const container = document.getElementById("issued-list");
+            const data = allIssuesData.filter(log => log.status === 'approved');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-state-icon">📖</span>
+                        <h3 class="empty-state-title">No books issued</h3>
+                        <p class="empty-state-desc">There are no books currently held by library readers.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Book Volume</th>
+                                <th>Reader</th>
+                                <th>Checkout Date</th>
+                                <th>Due Date</th>
+                                <th>Status / Fine</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            data.forEach(item => {
+                const isOverdue = item.overdue_days > 0;
+                
+                html += `
+                    <tr>
+                        <td>
+                            <strong>${item.title}</strong><br>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">ISBN: ${item.isbn}</span>
+                        </td>
+                        <td>
+                            <strong>${item.user_name}</strong><br>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">${item.user_email}</span>
+                        </td>
+                        <td>${item.issue_date}</td>
+                        <td>${item.due_date}</td>
+                        <td>
+                            ${isOverdue ? `
+                                <span class="badge badge-rejected">Overdue by ${item.overdue_days} days</span><br>
+                                <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-red-primary); margin-top: 4px; display: block;">Fine: $${item.calculated_fine.toFixed(2)}</span>
+                            ` : `
+                                <span class="badge badge-approved">Active Checkout</span>
+                            `}
+                        </td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="handleReturn(${item.id})" style="padding: 4px 12px; font-size: 0.75rem;">
+                                Log Book Return <i class="fa-solid fa-right-to-bracket"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function renderReturnedTab() {
+            const container = document.getElementById("returned-list");
+            const data = allIssuesData.filter(log => log.status === 'returned' || log.status === 'rejected');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-state-icon">🗄️</span>
+                        <h3 class="empty-state-title">Archive is empty</h3>
+                        <p class="empty-state-desc">Historical transactions ledger will appear here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Book Volume</th>
+                                <th>Reader Name</th>
+                                <th>Due Date</th>
+                                <th>Returned/Closed Date</th>
+                                <th>Lending Outcome</th>
+                                <th>Fines Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            data.forEach(item => {
+                const closeDate = item.return_date || "—";
+                const outcomeClass = item.status === 'returned' ? 'badge-returned' : 'badge-rejected';
+                
+                let fineCell = '<span style="font-size: 0.8rem; color: var(--text-hint);">None</span>';
+                if(item.fine_amount) {
+                    const isPaid = item.fine_status === 'paid';
+                    fineCell = `
+                        <strong style="color: ${isPaid ? 'var(--color-green-primary)' : 'var(--color-red-primary)'}; display: block;">$${item.fine_amount.toFixed(2)}</strong>
+                        <span class="badge ${isPaid ? 'badge-approved' : 'badge-rejected'}" style="font-size: 0.65rem; padding: 2px 6px;">${item.fine_status}</span>
+                    `;
+                }
+
+                html += `
+                    <tr>
+                        <td><strong>${item.title}</strong></td>
+                        <td>${item.user_name}</td>
+                        <td>${item.due_date}</td>
+                        <td>${closeDate}</td>
+                        <td><span class="badge ${outcomeClass}">${item.status}</span></td>
+                        <td>${fineCell}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        // --- API ACTION HANDLERS ---
+        async function handleIssueAction(issueId, action) {
+            const response = await apiFetch(`/api/admin/issued-books/${issueId}/${action}`, { method: "POST" });
+            if (response && response.ok) {
+                showToast(`Request ${action === 'approve' ? 'approved and issued!' : 'rejected.'}`, "success");
+                await loadLendingLogs();
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Transaction failed.", "error");
+            }
+        }
+
+        async function handleReturn(issueId) {
+            if(!confirm("Log return for this book volume? This will restore availability stock.")) return;
+            
+            const response = await apiFetch(`/api/admin/issued-books/${issueId}/return`, { method: "POST" });
+            if (response && response.ok) {
+                const data = await response.json();
+                
+                if (data.fine > 0) {
+                    alert(`Book returned successfully!\nOverdue late fine calculated: $${data.fine.toFixed(2)}\nA late fine record has been logged to the student's ledger.`);
+                } else {
+                    showToast("Book returned successfully in good standing!", "success");
+                }
+                
+                await loadLendingLogs();
+            } else if (response) {
+                const errorData = await response.json();
+                showToast(errorData.detail || "Return submission failed.", "error");
+            }
+        }
+    </script>
+</body>
+</html>

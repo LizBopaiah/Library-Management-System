@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library System Report - AthenaLib</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Special print styling sheet variables -->
+    <style>
+        @media print {
+            header, footer, .btn, .theme-toggle-btn, .hamburger {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+                font-size: 12pt;
+                padding: 20px;
+            }
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin-bottom: 30px !important;
+            }
+            .serif-title {
+                color: black !important;
+            }
+            table.modern-table {
+                border: 1px solid #ccc !important;
+            }
+            table.modern-table th {
+                background-color: #eee !important;
+                color: black !important;
+                border-bottom: 2px solid #ccc !important;
+            }
+            table.modern-table td {
+                border-bottom: 1px solid #ccc !important;
+            }
+            .print-only-header {
+                display: block !important;
+                margin-bottom: 40px;
+                border-bottom: 2px solid #333;
+                padding-bottom: 15px;
+            }
+        }
+        .print-only-header {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header></header>
+
+    <main>
+        <div class="container" style="max-width: 960px;">
+            <!-- Print Header -->
+            <div class="print-only-header">
+                <h1 class="serif-title" style="font-size: 2.2rem; margin-bottom: 5px;">AthenaLib Central Systems</h1>
+                <p style="font-size: 0.95rem; color: #555;">Official Administrative Inventory Audit & Lending Report</p>
+                <p style="font-size: 0.85rem; margin-top: 5px;" id="print-timestamp"></p>
+            </div>
+
+            <!-- Dashboard Title Row -->
+            <div class="dashboard-title-row">
+                <div>
+                    <span class="hero-subtitle">AUDIT LEDGERS</span>
+                    <h1 class="serif-title" style="font-size: 2.2rem; margin-top: 5px;">System Audit Reports</h1>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem;">Generate physical sheets, view cash flows, and category distribution percentages.</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary btn-sm" onclick="window.print()">
+                        <i class="fa-solid fa-print"></i> Print Report Sheet
+                    </button>
+                    <a href="/static/dashboard-admin.html" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-gauge"></i> Admin Panel
+                    </a>
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div class="loading-container" id="reports-loader">
+                <div class="spinner"></div>
+                <span class="loading-text">Assembling inventory logs...</span>
+            </div>
+
+            <!-- Reports Content (Hidden until fetched) -->
+            <div id="reports-content" style="display: none;">
+                <!-- Row 1: Visual Audit metrics -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;" class="dashboard-grid">
+                    <!-- Section A: Inventory Audit -->
+                    <div class="card" style="padding: 22px;">
+                        <h3 class="serif-title" style="font-size: 1.15rem; margin-bottom: 18px; color: var(--color-blue-dark); border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                            <i class="fa-solid fa-boxes-stacked"></i> Volume Overview
+                        </h3>
+                        <table style="width: 100%; font-size: 0.9rem; color: var(--text-secondary); line-height: 2;">
+                            <tr><td>Total Book Quantities:</td><td style="text-align: right;"><strong id="audit-total-books" style="color: var(--text-primary);">0</strong></td></tr>
+                            <tr><td>Unique Catalog Titles:</td><td style="text-align: right;"><strong id="audit-unique-titles" style="color: var(--text-primary);">0</strong></td></tr>
+                            <tr><td>Available In Stock:</td><td style="text-align: right;"><strong id="audit-available-books" style="color: var(--text-primary);">0</strong></td></tr>
+                            <tr><td>Currently Lent Out:</td><td style="text-align: right;"><strong id="audit-lent-books" style="color: var(--text-primary);">0</strong></td></tr>
+                        </table>
+                    </div>
+
+                    <!-- Section B: Cash Flow Fines Ledger -->
+                    <div class="card" style="padding: 22px;">
+                        <h3 class="serif-title" style="font-size: 1.15rem; margin-bottom: 18px; color: var(--color-blue-dark); border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                            <i class="fa-solid fa-sack-dollar"></i> Late Fines Ledger
+                        </h3>
+                        <table style="width: 100%; font-size: 0.9rem; color: var(--text-secondary); line-height: 2;">
+                            <tr><td>Cumulative Late Fees:</td><td style="text-align: right;"><strong id="audit-total-fines" style="color: var(--text-primary); font-size: 1rem;">$0.00</strong></td></tr>
+                            <tr><td>Fines Cleared / Settled:</td><td style="text-align: right;"><strong id="audit-collected-fines" style="color: var(--color-green-primary);">$0.00</strong></td></tr>
+                            <tr><td>Outstanding Fines:</td><td style="text-align: right;"><strong id="audit-pending-fines" style="color: var(--color-red-primary);">$0.00</strong></td></tr>
+                            <tr><td>Active Overdue Titles:</td><td style="text-align: right;"><strong id="audit-overdue-count" style="color: var(--text-primary);">0</strong></td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Row 2: Genre Category distribution -->
+                <div class="card" style="padding: 25px; margin-bottom: 30px;">
+                    <h3 class="serif-title" style="font-size: 1.15rem; margin-bottom: 20px; color: var(--color-blue-dark);">
+                        <i class="fa-solid fa-tags"></i> Genre Volume Metrics
+                    </h3>
+                    <div id="category-table-container">
+                        <!-- Table rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Disclaimer for print layout -->
+                <div style="font-size: 0.8rem; color: var(--text-hint); text-align: center; margin-top: 50px;">
+                    Audit generated securely by local server systems. Confirmed signatures required for catalog balance releases.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AthenaLib Library System. Made with care for researchers, educators, and readers.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Verify session
+            setTimeout(async () => {
+                if (!currentUser) {
+                    window.location.href = "/static/login.html";
+                } else if (currentUser.role !== 'librarian') {
+                    window.location.href = "/static/dashboard-user.html";
+                } else {
+                    // Set print date timestamp
+                    const now = new Date();
+                    document.getElementById("print-timestamp").innerText = `Date generated: ${now.toLocaleDateString()} at ${now.toLocaleTimeString()}`;
+                    
+                    await loadReportsData();
+                }
+            }, 350);
+        });
+
+        async function loadReportsData() {
+            const response = await apiFetch("/api/admin/stats");
+            
+            document.getElementById("reports-loader").style.display = "none";
+            
+            if (response && response.ok) {
+                const data = await response.json();
+                
+                // Set text fields
+                document.getElementById("audit-total-books").innerText = data.total_books;
+                document.getElementById("audit-unique-titles").innerText = data.unique_titles;
+                document.getElementById("audit-available-books").innerText = data.available_books;
+                document.getElementById("audit-lent-books").innerText = data.issued_books_count;
+                
+                document.getElementById("audit-total-fines").innerText = `$${data.fine_summary.total.toFixed(2)}`;
+                document.getElementById("audit-collected-fines").innerText = `$${data.fine_summary.collected.toFixed(2)}`;
+                document.getElementById("audit-pending-fines").innerText = `$${data.fine_summary.pending.toFixed(2)}`;
+                document.getElementById("audit-overdue-count").innerText = data.overdue_books;
+                
+                // Render category ratios table
+                renderCategoryTable(data.category_stats, data.total_books);
+                
+                document.getElementById("reports-content").style.display = "block";
+            } else {
+                showToast("Failed to compile audit stats.", "error");
+            }
+        }
+
+        function renderCategoryTable(stats, totalBooks) {
+            const container = document.getElementById("category-table-container");
+            
+            if (stats.length === 0) {
+                container.innerHTML = `<p style="font-size: 0.9rem; color: var(--text-secondary); text-align: center;">No categories configured in catalog.</p>`;
+                return;
+            }
+
+            let html = `
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Genre / Category</th>
+                                <th>Active Book Titles</th>
+                                <th>Inventory Share Ratio (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            stats.forEach(s => {
+                // Calculate percentage share ratio
+                const percentage = totalBooks > 0 ? ((s.count / totalBooks) * 100).toFixed(1) : "0.0";
+                
+                html += `
+                    <tr>
+                        <td><strong>${s.name}</strong></td>
+                        <td>${s.count} titles</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div style="flex: 1; height: 8px; background-color: var(--border-color); border-radius: 4px; overflow: hidden; max-width: 150px;">
+                                    <div style="width: ${percentage}%; height: 100%; background-color: var(--color-blue-primary); border-radius: 4px;"></div>
+                                </div>
+                                <span>${percentage}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
